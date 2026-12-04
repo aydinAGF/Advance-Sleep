@@ -40,7 +40,6 @@ When Sleep mode turns **OFF** (scheduled end, tile tap, or “Stop now”), Adva
 
 <div align="center">
   <img src="https://github.com/aydinAGF/Advance-Sleep/blob/master/metadata/en-US/images/phoneScreenshots/01.jpg?raw=true" alt="App UI" width="405" />
-  <img src="https://github.com/aydinAGF/Advance-Sleep/blob/master/metadata/en-US/images/phoneScreenshots/02.png?raw=true" alt="App Settings" width="405" />
 </div>
 
 
