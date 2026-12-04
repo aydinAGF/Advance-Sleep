@@ -39,36 +39,10 @@ When Sleep mode turns **OFF** (scheduled end, tile tap, or “Stop now”), Adva
 ## Screenshots
 
 <div align="center">
-  <img src="https://github.com/aydinAGF/Advance-Sleep/blob/master/metadata/en-US/images/phoneScreenshots/01.png?raw=true" alt="App UI" width="405" />
+  <img src="https://github.com/aydinAGF/Advance-Sleep/blob/master/metadata/en-US/images/phoneScreenshots/01.jpg?raw=true" alt="App UI" width="405" />
   <img src="https://github.com/aydinAGF/Advance-Sleep/blob/master/metadata/en-US/images/phoneScreenshots/02.png?raw=true" alt="App Settings" width="405" />
 </div>
 
-## Permissions & Privacy
-
-Advance Sleep is designed to do one job (enter/exit Sleep mode) and not collect any personal data.
-
-### Why permissions are used
-
-- **Root access**  
-  Required to execute system-level commands like toggling radios, forcing Doze, and disabling sensors.  
-- **Exact alarm scheduling**  
-  Used to trigger Sleep mode start/end at precise times (schedule reliability under idle modes).
-- **Run at startup**  
-  Ensures your schedule can be restored after reboot.
-- **Notifications**  
-  Used for the persistent “Sleep mode active” notification and the “Stop now” action.
-- **Ignore Battery Optimizations**  
-  On first launch, the app asks to set it to "Unrestricted" so the background service keeps running while the device is idle.
-
-### Privacy
-
-- **No Internet permission**: the app cannot send data to servers.
-- **No personal data access**: it does not read contacts, location, messages, or files.
-- **Open source**: you can review exactly what it does.
-
-## Installation & License
-
-<a href="https://github.com/aydinAGF/Advance-Sleep/releases"><img src="images/GitHub.png" alt="Get it on GitHub" height="60"></a>
 
 ---
 
