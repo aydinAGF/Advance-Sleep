@@ -49,6 +49,19 @@ final class SleepController {
         return sp.getBoolean(Constants.PREF_SLEEP_ACTIVE, false);
     }
 
+    static void clearStateAfterReboot(SharedPreferences sp) {
+        sp.edit()
+                .putBoolean(Constants.PREF_SLEEP_ACTIVE, false)
+                .putBoolean(Constants.SNAP_VALID, false)
+                .remove(Constants.PREF_SCHEDULED_EXIT_AT)
+                .remove(Constants.SNAP_APPLIED_AIRPLANE)
+                .remove(Constants.SNAP_APPLIED_WIFI)
+                .remove(Constants.SNAP_APPLIED_BT)
+                .remove(Constants.SNAP_APPLIED_DOZE)
+                .remove(Constants.SNAP_APPLIED_SENSORS)
+                .apply();
+    }
+
     static void enterSleep(Context context) {
         SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(context);
         if (sp.getBoolean(Constants.PREF_SLEEP_ACTIVE, false)) {

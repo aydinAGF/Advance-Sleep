@@ -1,28 +1,156 @@
 package com.mine.autosleep;
 
 import android.app.AlarmManager;
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.Service;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.IBinder;
+import android.os.PowerManager;
 import android.preference.PreferenceManager;
 import android.service.quicksettings.TileService;
-import android.support.v4.app.JobIntentService;
 import android.support.v4.app.NotificationCompat;
 import android.util.Log;
 
-public class AutoSleepService extends JobIntentService {
+public class AutoSleepService extends Service {
     private static final String TAG = "AutoSleepService";
+    private static final long WAKE_LOCK_TIMEOUT_MS = 360_000L;
+    private static final Object WAKE_LOCK_SYNC = new Object();
+    private static PowerManager.WakeLock sWakeLock;
+    private static int sPendingCount = 0;
+
+    private HandlerThread workerThread;
+    private Handler workerHandler;
 
     static void enqueue(Context context, Intent work) {
-        enqueueWork(context, AutoSleepService.class, Constants.JOB_ID, work);
+        if (context == null || work == null) return;
+        Context appCtx = context.getApplicationContext();
+        acquireWakeLock(appCtx);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                appCtx.startForegroundService(work);
+            } else {
+                appCtx.startService(work);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to start AutoSleepService", e);
+            releaseWakeLockOnError();
+        }
+    }
+
+    private static void acquireWakeLock(Context appCtx) {
+        synchronized (WAKE_LOCK_SYNC) {
+            if (sWakeLock == null) {
+                PowerManager pm = (PowerManager) appCtx.getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    sWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
+                            "AdvanceSleep:AutoSleepWakeLock");
+                    sWakeLock.setReferenceCounted(false);
+                }
+            }
+            sPendingCount++;
+            if (sWakeLock != null) {
+                sWakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
+            }
+        }
+    }
+
+    private static void releaseWakeLockOnError() {
+        synchronized (WAKE_LOCK_SYNC) {
+            if (sPendingCount > 0) {
+                sPendingCount--;
+            }
+            if (sPendingCount == 0 && sWakeLock != null && sWakeLock.isHeld()) {
+                try {
+                    sWakeLock.release();
+                } catch (RuntimeException ignored) {}
+            }
+        }
     }
 
     @Override
+    public void onCreate() {
+        super.onCreate();
+        createNotificationChannelIfNeeded();
+        workerThread = new HandlerThread("AutoSleepWorker");
+        workerThread.start();
+        workerHandler = new Handler(workerThread.getLooper());
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            createNotificationChannelIfNeeded();
+            startForeground(Constants.NOTIF_ID_SERVICE, buildForegroundNotification());
+        }
+
+        final Intent taskIntent = intent;
+        final int taskStartId = startId;
+        workerHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (taskIntent != null) {
+                        onHandleWork(taskIntent);
+                    }
+                } finally {
+                    finishTask(taskStartId);
+                }
+            }
+        });
+        return START_NOT_STICKY;
+    }
+
+    private void finishTask(int startId) {
+        synchronized (WAKE_LOCK_SYNC) {
+            if (sPendingCount > 0) {
+                sPendingCount--;
+            }
+            if (sPendingCount == 0) {
+                if (sWakeLock != null && sWakeLock.isHeld()) {
+                    try {
+                        sWakeLock.release();
+                    } catch (RuntimeException ignored) {}
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    stopForeground(true);
+                }
+                stopSelf(startId);
+            }
+        }
+    }
+
+    private Notification buildForegroundNotification() {
+        return new NotificationCompat.Builder(this, Constants.NOTIF_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_autosleep)
+                .setContentTitle(getString(R.string.app_name))
+                .setContentText(getString(R.string.sleep_mode))
+                .setOngoing(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .build();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public void onDestroy() {
+        if (workerThread != null) {
+            workerThread.quitSafely();
+        }
+        super.onDestroy();
+    }
+
     protected void onHandleWork(Intent intent) {
         if (intent == null) return;
 
@@ -257,7 +385,7 @@ public class AutoSleepService extends JobIntentService {
         PendingIntent piDisable = PendingIntent.getBroadcast(ctx, Constants.ID_DISABLE, intentDisable, flags);
 
         if (am != null) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, piDisable);
+            AlarmBroadcastReceiver.scheduleExactAlarm(ctx, am, triggerAtMillis, piDisable);
         }
     }
 

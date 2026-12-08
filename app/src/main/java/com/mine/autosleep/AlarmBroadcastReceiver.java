@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.preference.PreferenceManager;
+import android.util.Log;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -15,6 +16,7 @@ import java.util.Locale;
 
 public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
 
+    private static final String TAG = "AlarmBroadcastReceiver";
     private AlarmManager alarmManager;
     private static final SimpleDateFormat SDF_1 = new SimpleDateFormat("dd/MM", Locale.getDefault());
     private static final SimpleDateFormat SDF_2 = new SimpleDateFormat("HH:mm", Locale.getDefault());
@@ -37,11 +39,13 @@ public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
             if (delayMins > 0) {
                 // Schedule the new Enable alarm for [delayMins] in the future
                 AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-                Intent intentEnable = new Intent(context, AlarmBroadcastReceiver.class);
-                intentEnable.putExtra(Constants.ID, Constants.ID_ENABLE);
-                PendingIntent piEnable = PendingIntent.getBroadcast(context, Constants.ID_ENABLE, intentEnable, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                if (am != null) {
+                    Intent intentEnable = new Intent(context, AlarmBroadcastReceiver.class);
+                    intentEnable.putExtra(Constants.ID, Constants.ID_ENABLE);
+                    PendingIntent piEnable = PendingIntent.getBroadcast(context, Constants.ID_ENABLE, intentEnable, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + (delayMins * 60 * 1000L), piEnable);
+                    scheduleExactAlarm(context, am, System.currentTimeMillis() + (delayMins * 60 * 1000L), piEnable);
+                }
 
                 // Dismiss the countdown notification
                 android.app.NotificationManager nm = (android.app.NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -76,13 +80,25 @@ public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
         Calendar calendarStart = Calendar.getInstance();
         Calendar calendarEnd = Calendar.getInstance();
 
-        calendarStart.set(Calendar.HOUR_OF_DAY, Integer.valueOf(enable[0]));
-        calendarStart.set(Calendar.MINUTE, Integer.valueOf(enable[1]));
+        int startHour = 23, startMin = 0;
+        try {
+            startHour = Integer.parseInt(enable[0]);
+            startMin = Integer.parseInt(enable[1]);
+        } catch (Exception ignored) {}
+
+        int endHour = 8, endMin = 0;
+        try {
+            endHour = Integer.parseInt(disable[0]);
+            endMin = Integer.parseInt(disable[1]);
+        } catch (Exception ignored) {}
+
+        calendarStart.set(Calendar.HOUR_OF_DAY, startHour);
+        calendarStart.set(Calendar.MINUTE, startMin);
         calendarStart.set(Calendar.SECOND, 0);
         calendarStart.set(Calendar.MILLISECOND, 0);
 
-        calendarEnd.set(Calendar.HOUR_OF_DAY, Integer.valueOf(disable[0]));
-        calendarEnd.set(Calendar.MINUTE, Integer.valueOf(disable[1]));
+        calendarEnd.set(Calendar.HOUR_OF_DAY, endHour);
+        calendarEnd.set(Calendar.MINUTE, endMin);
         calendarEnd.set(Calendar.SECOND, 0);
         calendarEnd.set(Calendar.MILLISECOND, 0);
 
@@ -114,8 +130,10 @@ public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
 
         alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
 
-        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendarStart.getTimeInMillis(), piEnable);
-        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendarEnd.getTimeInMillis(), piDisable);
+        if (alarmManager != null) {
+            scheduleExactAlarm(context, alarmManager, calendarStart.getTimeInMillis(), piEnable);
+            scheduleExactAlarm(context, alarmManager, calendarEnd.getTimeInMillis(), piDisable);
+        }
 
         setAlarmAfterReboot(context, true);
 
@@ -157,6 +175,36 @@ public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
         }
 
         setAlarmAfterReboot(context, false);
+    }
+
+    static void scheduleExactAlarm(Context context, AlarmManager am, long triggerAtMillis, PendingIntent operation) {
+        if (am == null || operation == null) return;
+        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(context);
+        boolean useAlarmClock = sp.getBoolean(Constants.PREF_USE_ALARM_CLOCK, false);
+
+        if (useAlarmClock) {
+            Intent showIntent = new Intent(context, MainActivity.class);
+            PendingIntent showPi = PendingIntent.getActivity(
+                    context,
+                    0,
+                    showIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+            try {
+                AlarmManager.AlarmClockInfo info = new AlarmManager.AlarmClockInfo(triggerAtMillis, showPi);
+                am.setAlarmClock(info, operation);
+                return;
+            } catch (SecurityException e) {
+                Log.w(TAG, "setAlarmClock failed, falling back to setExactAndAllowWhileIdle", e);
+            }
+        }
+
+        try {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, operation);
+        } catch (SecurityException e) {
+            Log.w(TAG, "setExactAndAllowWhileIdle failed, falling back to setAndAllowWhileIdle", e);
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, operation);
+        }
     }
 
     private void setAlarmAfterReboot(Context context, boolean keep) {

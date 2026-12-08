@@ -44,11 +44,12 @@ public class Constants {
 
     // Notification + actions
     static final int NOTIF_ID_SLEEP = 1;
+    static final int NOTIF_ID_SERVICE = 3;
     static final String NOTIF_CHANNEL_ID = "sleep_mode";
     static final String ACTION_EXIT_NOW = "com.agf.advancesleep.action.EXIT_NOW";
 
-    // JobIntentService job id (unique within app)
-    static final int JOB_ID = 1001;
+    // Scheduling preference (default false = setExactAndAllowWhileIdle without alarm icon)
+    static final String PREF_USE_ALARM_CLOCK = "use_alarm_clock";
 
     // Actions & Notifications
     static final String PREF_POPUP_COUNTDOWN = "popup_countdown";

@@ -53,6 +53,9 @@
     <string name="shortcut_disabled">Open settings is disabled</string>
 
     <!-- Settings Page UI -->
+    <string name="settings_scheduling_label">Scheduling</string>
+    <string name="settings_alarm_clock_title">Use AlarmClock mode</string>
+    <string name="settings_alarm_clock_summary">Most reliable in Doze and on strict OEM ROMs, but shows the system alarm icon in the status bar</string>
     <string name="settings_notification_label">Notification</string>
     <string name="settings_notification_switch">Display when entering the sleep mode</string>
 

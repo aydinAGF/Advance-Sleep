@@ -54,4 +54,12 @@
             android:inputType="number" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/settings_scheduling_label">
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="use_alarm_clock"
+            android:title="@string/settings_alarm_clock_title"
+            android:summary="@string/settings_alarm_clock_summary" />
+    </PreferenceCategory>
+
 </PreferenceScreen>

@@ -1,0 +1,3 @@
+- Replaced JobIntentService with an on-demand foreground service and timed WakeLock so alarms execute reliably in Doze without battery drain.
+- Added optional "Use AlarmClock mode" toggle in Settings (default OFF for no alarm icon; toggle ON for maximum OEM reliability).
+- Added root deviceidle/appops whitelisting, fixed active exit alarm preservation on launch, and added reboot/update/time-change rescheduling.

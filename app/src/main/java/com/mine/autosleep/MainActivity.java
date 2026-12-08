@@ -8,6 +8,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.preference.PreferenceManager;
@@ -68,7 +69,14 @@ public class MainActivity extends Activity {
             try {
                 Process p = Runtime.getRuntime().exec("su");
                 DataOutputStream os = new DataOutputStream(p.getOutputStream());
-                os.writeBytes("pm grant " + getApplicationContext().getPackageName() + " android.permission.WRITE_SECURE_SETTINGS \n");
+                String pkg = getApplicationContext().getPackageName();
+                os.writeBytes("pm grant " + pkg + " android.permission.WRITE_SECURE_SETTINGS\n");
+                os.writeBytes("dumpsys deviceidle whitelist +" + pkg + " >/dev/null 2>&1\n");
+                if (Build.VERSION.SDK_INT >= 31) {
+                    os.writeBytes("appops set " + pkg + " SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1\n");
+                }
+                os.writeBytes("appops set " + pkg + " RUN_IN_BACKGROUND allow >/dev/null 2>&1\n");
+                os.writeBytes("appops set " + pkg + " RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1\n");
                 os.writeBytes("exit\n");
                 os.flush();
             } catch (RuntimeException | IOException e) {
@@ -127,7 +135,21 @@ public class MainActivity extends Activity {
             radioToday.setChecked(true);
         }
 
-        final boolean[] initializingScheduleSwitch = new boolean[]{true};
+        boolean initialScheduleEnabled = settings.getBoolean(Constants.APP_IS_ENABLED, false);
+        switchApp.setChecked(initialScheduleEnabled);
+        for (View v : Arrays.asList(disableSleepText, editDisableSleep, enableSleepText, editEnableSleep, radioGroupStartDay)) {
+            v.setEnabled(initialScheduleEnabled);
+        }
+        radioToday.setEnabled(initialScheduleEnabled);
+        radioTomorrow.setEnabled(initialScheduleEnabled);
+
+        if (initialScheduleEnabled) {
+            sleepBroadcastReceiver.setAlarms(MainActivity.this);
+            if (SleepController.isSleepActive(MainActivity.this)) {
+                enqueueSyncSchedule();
+            }
+        }
+
         switchApp.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
@@ -150,7 +172,7 @@ public class MainActivity extends Activity {
                 editor.putBoolean(Constants.APP_IS_ENABLED, isChecked);
                 editor.apply();
 
-                if (!initializingScheduleSwitch[0] && SleepController.isSleepActive(MainActivity.this)) {
+                if (SleepController.isSleepActive(MainActivity.this)) {
                     enqueueSyncSchedule();
                 }
                 updateSleepControlUi();
@@ -199,8 +221,6 @@ public class MainActivity extends Activity {
         editEnableSleep.setText(settings.getString(Constants.ENABLE_SLEEP_TIME, "23:00"));
         editDisableSleep.setText(settings.getString(Constants.DISABLE_SLEEP_TIME, "08:00"));
 
-        switchApp.setChecked(settings.getBoolean(Constants.APP_IS_ENABLED, false));
-        initializingScheduleSwitch[0] = false;
         updateSleepControlUi();
 
         bindActionSwitch(settings, R.id.switchAirplaneMode, Constants.PREF_ENABLE_AIRPLANE_MODE);
