@@ -16,6 +16,7 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -26,13 +27,37 @@ import android.widget.Toast;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.text.SimpleDateFormat;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final String TAG = "MainActivity";
     private final AlarmBroadcastReceiver sleepBroadcastReceiver = new AlarmBroadcastReceiver();
     private boolean batteryRequestShown = false;
+
+    private SharedPreferences defaultPrefs;
+    private TextView sleepStatusText;
+    private Button btnEnableSleep;
+    private Button btnDisableSleep;
+
+    private final SharedPreferences.OnSharedPreferenceChangeListener sleepPrefListener =
+            new SharedPreferences.OnSharedPreferenceChangeListener() {
+                @Override
+                public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
+                    if (Constants.PREF_SLEEP_ACTIVE.equals(key)
+                            || Constants.PREF_SCHEDULED_EXIT_AT.equals(key)
+                            || Constants.APP_IS_ENABLED.equals(key)) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                updateSleepControlUi();
+                            }
+                        });
+                    }
+                }
+            };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,6 +90,25 @@ public class MainActivity extends Activity {
         }
 
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
+        defaultPrefs = settings;
+
+        sleepStatusText = (TextView) findViewById(R.id.sleepStatusText);
+        btnEnableSleep = (Button) findViewById(R.id.btnEnableSleep);
+        btnDisableSleep = (Button) findViewById(R.id.btnDisableSleep);
+
+        btnEnableSleep.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                triggerManualSleep(true);
+            }
+        });
+
+        btnDisableSleep.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                triggerManualSleep(false);
+            }
+        });
 
         final Switch switchApp = (Switch) findViewById(R.id.switchApp);
         final TextView disableSleepText = (TextView) findViewById(R.id.disableSleepText);
@@ -83,6 +127,7 @@ public class MainActivity extends Activity {
             radioToday.setChecked(true);
         }
 
+        final boolean[] initializingScheduleSwitch = new boolean[]{true};
         switchApp.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
@@ -104,6 +149,11 @@ public class MainActivity extends Activity {
                 SharedPreferences.Editor editor = settings.edit();
                 editor.putBoolean(Constants.APP_IS_ENABLED, isChecked);
                 editor.apply();
+
+                if (!initializingScheduleSwitch[0] && SleepController.isSleepActive(MainActivity.this)) {
+                    enqueueSyncSchedule();
+                }
+                updateSleepControlUi();
             }
         });
 
@@ -114,11 +164,7 @@ public class MainActivity extends Activity {
                 editor.putBoolean(Constants.START_ON_NEXT_DAY, checkedId == R.id.radioTomorrow);
                 editor.apply();
 
-                if (switchApp.isChecked()) {
-                    sleepBroadcastReceiver.cancelAlarms(MainActivity.this);
-                    String message = sleepBroadcastReceiver.setAlarms(MainActivity.this);
-                    if (!message.isEmpty()) displayToast(message);
-                }
+                rescheduleAlarmsIfEnabled(switchApp);
             }
         });
 
@@ -130,11 +176,7 @@ public class MainActivity extends Activity {
                     public void onTimeSet(TimePicker view, int hourOfDay, int minute) {
                         editEnableSleep.setText(String.format(Locale.getDefault(), "%02d:%02d", hourOfDay, minute));
                         saveClocks();
-                        if (switchApp.isChecked()) {
-                            sleepBroadcastReceiver.cancelAlarms(MainActivity.this);
-                            String message = sleepBroadcastReceiver.setAlarms(MainActivity.this);
-                            if (!message.isEmpty()) displayToast(message);
-                        }
+                        rescheduleAlarmsIfEnabled(switchApp);
                     }
                 }, 23, 0, true).show();
             }
@@ -148,11 +190,7 @@ public class MainActivity extends Activity {
                     public void onTimeSet(TimePicker view, int hourOfDay, int minute) {
                         editDisableSleep.setText(String.format(Locale.getDefault(), "%02d:%02d", hourOfDay, minute));
                         saveClocks();
-                        if (switchApp.isChecked()) {
-                            sleepBroadcastReceiver.cancelAlarms(MainActivity.this);
-                            String message = sleepBroadcastReceiver.setAlarms(MainActivity.this);
-                            if (!message.isEmpty()) displayToast(message);
-                        }
+                        rescheduleAlarmsIfEnabled(switchApp);
                     }
                 }, 8, 0, true).show();
             }
@@ -162,6 +200,8 @@ public class MainActivity extends Activity {
         editDisableSleep.setText(settings.getString(Constants.DISABLE_SLEEP_TIME, "08:00"));
 
         switchApp.setChecked(settings.getBoolean(Constants.APP_IS_ENABLED, false));
+        initializingScheduleSwitch[0] = false;
+        updateSleepControlUi();
 
         bindActionSwitch(settings, R.id.switchAirplaneMode, Constants.PREF_ENABLE_AIRPLANE_MODE);
         bindActionSwitch(settings, R.id.switchDisableWifi, Constants.PREF_DISABLE_WIFI);
@@ -182,13 +222,77 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void triggerManualSleep(boolean enable) {
+        if (SleepController.isSleepActive(this) == enable) {
+            updateSleepControlUi();
+            return;
+        }
+        btnEnableSleep.setEnabled(false);
+        btnDisableSleep.setEnabled(false);
+
+        Intent work = new Intent(MainActivity.this, AutoSleepService.class);
+        work.putExtra(Constants.ID, enable ? Constants.ID_ENABLE : Constants.ID_DISABLE);
+        work.putExtra(Constants.ORIGIN, Constants.ORIGIN_MANUAL);
+        AutoSleepService.enqueue(MainActivity.this, work);
+    }
+
+    private void rescheduleAlarmsIfEnabled(Switch switchApp) {
+        if (!switchApp.isChecked()) return;
+        sleepBroadcastReceiver.cancelAlarms(MainActivity.this);
+        String message = sleepBroadcastReceiver.setAlarms(MainActivity.this);
+        if (!message.isEmpty()) displayToast(message);
+        if (SleepController.isSleepActive(MainActivity.this)) {
+            enqueueSyncSchedule();
+        }
+    }
+
+    private void enqueueSyncSchedule() {
+        Intent work = new Intent(MainActivity.this, AutoSleepService.class);
+        work.putExtra(Constants.ID, Constants.ID_SYNC_SCHEDULE);
+        work.putExtra(Constants.ORIGIN, Constants.ORIGIN_MANUAL);
+        AutoSleepService.enqueue(MainActivity.this, work);
+    }
+
+    private void updateSleepControlUi() {
+        if (defaultPrefs == null || sleepStatusText == null || btnEnableSleep == null || btnDisableSleep == null) {
+            return;
+        }
+        boolean sleepActive = defaultPrefs.getBoolean(Constants.PREF_SLEEP_ACTIVE, false);
+        boolean scheduleEnabled = defaultPrefs.getBoolean(Constants.APP_IS_ENABLED, false);
+        long exitAt = defaultPrefs.getLong(Constants.PREF_SCHEDULED_EXIT_AT, 0L);
+
+        btnEnableSleep.setEnabled(!sleepActive);
+        btnDisableSleep.setEnabled(sleepActive);
+
+        if (!sleepActive) {
+            sleepStatusText.setText(R.string.sleep_status_inactive);
+        } else if (scheduleEnabled && exitAt > 0L) {
+            SimpleDateFormat sdf = new SimpleDateFormat("HH:mm", Locale.getDefault());
+            sleepStatusText.setText(getString(R.string.sleep_status_active_scheduled, sdf.format(new Date(exitAt))));
+        } else {
+            sleepStatusText.setText(R.string.sleep_status_active_manual);
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        if (defaultPrefs != null) {
+            defaultPrefs.registerOnSharedPreferenceChangeListener(sleepPrefListener);
+        }
+        updateSleepControlUi();
         if (!batteryRequestShown) {
             batteryRequestShown = true;
             ensureBatteryExemption();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        if (defaultPrefs != null) {
+            defaultPrefs.unregisterOnSharedPreferenceChangeListener(sleepPrefListener);
+        }
+        super.onPause();
     }
 
     // Ask the system to exempt Advance Sleep from battery optimization (Unrestricted).

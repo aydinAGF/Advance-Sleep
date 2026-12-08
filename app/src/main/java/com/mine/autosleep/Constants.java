@@ -10,6 +10,7 @@ public class Constants {
     public static final String ID = "id";
     public static final int ID_ENABLE = 1;
     public static final int ID_DISABLE = 2;
+    public static final int ID_SYNC_SCHEDULE = 3;
     public static final String END = "end";
     public static final String ORIGIN = "origin";
     public static final String ORIGIN_ALARM = "alarm";

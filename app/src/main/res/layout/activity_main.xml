@@ -15,12 +15,57 @@
         android:paddingTop="@dimen/activity_vertical_margin"
         tools:context="com.mine.autosleep.MainActivity">
 
-        <Switch
-            android:id="@+id/switchApp"
+        <TextView
+            android:id="@+id/sleepStatusText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_alignParentTop="true"
+            android:text="@string/sleep_status_inactive"
+            android:textSize="18sp" />
+
+        <LinearLayout
+            android:id="@+id/layoutManualControl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/sleepStatusText"
+            android:layout_alignParentStart="true"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnEnableSleep"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:minHeight="48dp"
+                android:text="@string/btn_enable_sleep" />
+
+            <Button
+                android:id="@+id/btnDisableSleep"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:text="@string/btn_disable_sleep" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/dividerManualControl"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_below="@+id/layoutManualControl"
+            android:layout_marginTop="16dp"
+            android:background="?android:attr/listDivider" />
+
+        <Switch
+            android:id="@+id/switchApp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/dividerManualControl"
+            android:layout_alignParentStart="true"
+            android:layout_marginTop="16dp"
             android:layout_marginBottom="16dp"
             android:text="@string/toggle_app"
             android:textSize="20sp" />

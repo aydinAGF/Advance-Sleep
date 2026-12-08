@@ -8,6 +8,11 @@
 
     <!-- Main Page UI -->
     <string name="app_name">Advance Sleep</string>
+    <string name="sleep_status_inactive">Sleep mode: Inactive</string>
+    <string name="sleep_status_active_manual">Sleep mode: Active (manual)</string>
+    <string name="sleep_status_active_scheduled">Sleep mode: Active (ends at %s)</string>
+    <string name="btn_enable_sleep">Enable</string>
+    <string name="btn_disable_sleep">Disable</string>
     <string name="toggle_app">Service status</string>
     <string name="sleep_starts">Sleep mode starts at</string>
     <string name="sleep_ends">Sleep mode ends at</string>

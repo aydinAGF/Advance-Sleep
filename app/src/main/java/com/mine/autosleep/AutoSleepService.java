@@ -4,11 +4,13 @@ import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.preference.PreferenceManager;
+import android.service.quicksettings.TileService;
 import android.support.v4.app.JobIntentService;
 import android.support.v4.app.NotificationCompat;
 import android.util.Log;
@@ -42,8 +44,9 @@ public class AutoSleepService extends JobIntentService {
 			
             boolean inUse = isScreenOn || isInCall;
             boolean isManualTrigger = Constants.ORIGIN_MANUAL.equals(origin);
+            boolean alreadyActive = SleepController.isSleepActive(this);
 			
-            if (inUse && showNotif && !isManualTrigger) {
+            if (inUse && showNotif && !isManualTrigger && !alreadyActive) {
                 int countdownSecs = 60;
 
                 try { countdownSecs = Integer.parseInt(sp.getString(Constants.PREF_POPUP_COUNTDOWN, "60")); } catch (Exception ignored){}
@@ -77,41 +80,72 @@ public class AutoSleepService extends JobIntentService {
             SleepController.enterSleep(this);
 
             boolean serviceEnabled = sp.getBoolean(Constants.APP_IS_ENABLED, false);
-
-            if (serviceEnabled) {
-                long exitAt = computeNextEndEpoch(this);
-                ensureExitAlarm(this, exitAt);
-                sp.edit().putLong(Constants.PREF_SCHEDULED_EXIT_AT, exitAt).apply();
-
-                if (sp.getBoolean("notification_sleep_started", true)) {
-                    sendPersistentSleepNotification(exitAt);
-                }
-            } else {
-                // Service status OFF → manual/indefinite sleep
-                cancelExitAlarm(this);
-                sp.edit().remove(Constants.PREF_SCHEDULED_EXIT_AT).apply();
-
-                if (sp.getBoolean("notification_sleep_started", true)) {
-                    sendPersistentSleepNotificationIndefinite();
-                }
-            }
+            applySleepScheduleAndNotification(sp, serviceEnabled);
+            requestTileUpdate(this);
 
         } else if (id == Constants.ID_DISABLE) {
+            SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
+            sp.edit().putBoolean(Constants.PREF_CANCEL_COUNTDOWN, true).apply();
+
             // Always exit sleep (restores radios/airplane/Doze)
             SleepController.exitSleep(this);
 
-            // Clear the ongoing notification
+            // Clear any sleep or countdown notifications
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null) nm.cancel(Constants.NOTIF_ID_SLEEP);
+            if (nm != null) {
+                nm.cancel(Constants.NOTIF_ID_SLEEP);
+                nm.cancel(Constants.NOTIF_ID_COUNTDOWN);
+            }
 
             // Clear persisted exit epoch
-            SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
             sp.edit().remove(Constants.PREF_SCHEDULED_EXIT_AT).apply();
 
-            // Only reschedule the next cycle when this disable came from the alarm
-            if (Constants.ORIGIN_ALARM.equals(origin) && sp.getBoolean(Constants.APP_IS_ENABLED, false)) {
+            // Keep schedule on priority: when schedule is enabled, keep next scheduled cycle active
+            if (sp.getBoolean(Constants.APP_IS_ENABLED, false)) {
+                cancelExitAlarm(this);
                 AlarmBroadcastReceiver r = new AlarmBroadcastReceiver();
                 r.setAlarms(getApplicationContext());
+            }
+
+            requestTileUpdate(this);
+
+        } else if (id == Constants.ID_SYNC_SCHEDULE) {
+            if (!SleepController.isSleepActive(this)) return;
+            SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
+            boolean serviceEnabled = sp.getBoolean(Constants.APP_IS_ENABLED, false);
+            applySleepScheduleAndNotification(sp, serviceEnabled);
+        }
+    }
+
+    private void applySleepScheduleAndNotification(SharedPreferences sp, boolean serviceEnabled) {
+        if (serviceEnabled) {
+            long exitAt = computeNextEndEpoch(this);
+            ensureExitAlarm(this, exitAt);
+            sp.edit().putLong(Constants.PREF_SCHEDULED_EXIT_AT, exitAt).apply();
+
+            if (sp.getBoolean("notification_sleep_started", true)) {
+                sendPersistentSleepNotification(exitAt);
+            }
+        } else {
+            // Service status OFF → manual/indefinite sleep
+            cancelExitAlarm(this);
+            sp.edit().remove(Constants.PREF_SCHEDULED_EXIT_AT).apply();
+
+            if (sp.getBoolean("notification_sleep_started", true)) {
+                sendPersistentSleepNotificationIndefinite();
+            }
+        }
+    }
+
+    private static void requestTileUpdate(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try {
+                TileService.requestListeningState(
+                        context,
+                        new ComponentName(context, SleepTileService.class)
+                );
+            } catch (Exception e) {
+                Log.w(TAG, "requestListeningState failed", e);
             }
         }
     }
