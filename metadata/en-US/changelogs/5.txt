@@ -1,0 +1,3 @@
+- Redesigned the UI with a lightweight dark night theme and 3-card layout while keeping APK size nearly unchanged.
+- Added active/inactive status pill styling, side-by-side time chips, and ActionBar Settings access.
+- Updated time pickers to open at the currently configured hour and minute.
