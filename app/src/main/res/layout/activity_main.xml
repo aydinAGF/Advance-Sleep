@@ -2,242 +2,340 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/bgWindow"
+    android:fillViewport="true">
 
-    <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:tools="http://schemas.android.com/tools"
+    <LinearLayout
         android:id="@+id/activity_main"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="@dimen/activity_vertical_margin"
+        android:orientation="vertical"
         android:paddingLeft="@dimen/activity_horizontal_margin"
-        android:paddingRight="@dimen/activity_horizontal_margin"
         android:paddingTop="@dimen/activity_vertical_margin"
+        android:paddingRight="@dimen/activity_horizontal_margin"
+        android:paddingBottom="@dimen/activity_vertical_margin"
         tools:context="com.mine.autosleep.MainActivity">
 
-        <TextView
-            android:id="@+id/sleepStatusText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_alignParentStart="true"
-            android:layout_alignParentTop="true"
-            android:text="@string/sleep_status_inactive"
-            android:textSize="18sp" />
-
+        <!-- Card 1: Quick Control & Live Status -->
         <LinearLayout
-            android:id="@+id/layoutManualControl"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_below="@+id/sleepStatusText"
-            android:layout_alignParentStart="true"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal">
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <Button
-                android:id="@+id/btnEnableSleep"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="8dp"
-                android:minHeight="48dp"
-                android:text="@string/btn_enable_sleep" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btnDisableSleep"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:minHeight="48dp"
-                android:text="@string/btn_disable_sleep" />
-        </LinearLayout>
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@string/sleep_mode"
+                    android:src="@drawable/ic_qs_sleep"
+                    android:tint="@color/colorAccent" />
 
-        <View
-            android:id="@+id/dividerManualControl"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_below="@+id/layoutManualControl"
-            android:layout_marginTop="16dp"
-            android:background="?android:attr/listDivider" />
-
-        <Switch
-            android:id="@+id/switchApp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@+id/dividerManualControl"
-            android:layout_alignParentStart="true"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="16dp"
-            android:text="@string/toggle_app"
-            android:textSize="20sp" />
-
-        <TextView
-            android:id="@+id/enableSleepText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@+id/switchApp"
-            android:layout_alignParentStart="true"
-            android:enabled="false"
-            android:text="@string/sleep_starts"
-            android:textSize="18sp" />
-
-        <TextView
-            android:id="@+id/editEnableSleep"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@+id/enableSleepText"
-            android:layout_alignParentStart="true"
-            android:enabled="false"
-            android:textAppearance="@android:style/TextAppearance.Material.Display3"
-            android:text="@string/default_time_start" />
-
-        <TextView
-            android:id="@+id/disableSleepText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@+id/editEnableSleep"
-            android:layout_alignParentStart="true"
-            android:layout_marginTop="24dp"
-            android:enabled="false"
-            android:text="@string/sleep_ends"
-            android:textSize="18sp" />
-
-        <LinearLayout
-            android:id="@+id/layoutSleepEnds"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@+id/disableSleepText"
-            android:layout_alignParentStart="true"
-            android:gravity="bottom"
-            android:orientation="horizontal">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.06"
+                    android:text="@string/sleep_mode"
+                    android:textAllCaps="true"
+                    android:textColor="@color/colorAccent"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/editDisableSleep"
+                android:id="@+id/sleepStatusText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_status_pill"
+                android:drawableStart="@drawable/ic_status_dot"
+                android:drawablePadding="8dp"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="6dp"
+                android:text="@string/sleep_status_inactive"
+                android:textColor="@color/status_text_selector"
+                android:textSize="14sp" />
+
+            <LinearLayout
+                android:id="@+id/layoutManualControl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnEnableSleep"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/btn_enable_bg"
+                    android:fontFamily="sans-serif-medium"
+                    android:minHeight="46dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/btn_enable_sleep"
+                    android:textAllCaps="false"
+                    android:textColor="@color/btn_primary_text_selector"
+                    android:textSize="15sp" />
+
+                <Button
+                    android:id="@+id/btnDisableSleep"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/btn_disable_bg"
+                    android:fontFamily="sans-serif-medium"
+                    android:minHeight="46dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/btn_disable_sleep"
+                    android:textAllCaps="false"
+                    android:textColor="@color/btn_danger_text_selector"
+                    android:textSize="15sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Card 2: Schedule -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <Switch
+                android:id="@+id/switchApp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:minHeight="40dp"
+                android:text="@string/toggle_app"
+                android:textColor="@color/textPrimary"
+                android:textSize="17sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="14dp"
+                android:background="@color/dividerColor" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/enableSleepText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:enabled="false"
+                        android:maxLines="1"
+                        android:text="@string/sleep_starts"
+                        android:textColor="@color/text_secondary_selector"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/editEnableSleep"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_time_chip"
+                        android:clickable="true"
+                        android:enabled="false"
+                        android:focusable="true"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:paddingStart="12dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="12dp"
+                        android:text="@string/default_time_start"
+                        android:textColor="@color/text_primary_selector"
+                        android:textSize="32sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/disableSleepText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:enabled="false"
+                        android:maxLines="1"
+                        android:text="@string/sleep_ends"
+                        android:textColor="@color/text_secondary_selector"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/editDisableSleep"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_time_chip"
+                        android:clickable="true"
+                        android:enabled="false"
+                        android:focusable="true"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:paddingStart="12dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="12dp"
+                        android:text="@string/default_time_end"
+                        android:textColor="@color/text_primary_selector"
+                        android:textSize="32sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <RadioGroup
+                android:id="@+id/radioGroupStartDay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
                 android:enabled="false"
-                android:textAppearance="@android:style/TextAppearance.Material.Display3"
-                android:text="@string/default_time_end" />
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/radioToday"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="20dp"
+                    android:checked="true"
+                    android:text="@string/radio_today"
+                    android:textColor="@color/text_primary_selector"
+                    android:textSize="15sp" />
+
+                <RadioButton
+                    android:id="@+id/radioTomorrow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/radio_tomorrow"
+                    android:textColor="@color/text_primary_selector"
+                    android:textSize="15sp" />
+            </RadioGroup>
+        </LinearLayout>
+
+        <!-- Card 3: Sleep Actions -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
 
             <TextView
-                android:id="@+id/nextDay"
-                android:layout_width="wrap_content"
+                android:id="@+id/sleepActionsText"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="12dp"
-                android:enabled="false"
-                android:text="@string/next_day"
-                android:textAppearance="@android:style/TextAppearance.Material.Medium"
-                android:textStyle="italic" />
+                android:layout_marginBottom="6dp"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.06"
+                android:text="@string/sleep_actions"
+                android:textAllCaps="true"
+                android:textColor="@color/colorAccent"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/layoutSleepActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:divider="@drawable/divider_horizontal"
+                android:orientation="vertical"
+                android:showDividers="middle">
+
+                <Switch
+                    android:id="@+id/switchAirplaneMode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:minHeight="50dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="@string/action_enable_airplane_mode"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="16sp" />
+
+                <Switch
+                    android:id="@+id/switchDisableWifi"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:minHeight="50dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="@string/action_disable_wifi"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="16sp" />
+
+                <Switch
+                    android:id="@+id/switchDisableBluetooth"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:minHeight="50dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="@string/action_disable_bluetooth"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="16sp" />
+
+                <Switch
+                    android:id="@+id/switchForceDoze"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:minHeight="50dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="@string/action_force_doze"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="16sp" />
+
+                <Switch
+                    android:id="@+id/switchDisableSensors"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:minHeight="50dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="@string/action_disable_sensors"
+                    android:textColor="@color/textPrimary"
+                    android:textSize="16sp" />
+            </LinearLayout>
         </LinearLayout>
 
-        <RadioGroup
-            android:id="@+id/radioGroupStartDay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@+id/layoutSleepEnds"
-            android:layout_marginTop="20dp"
-            android:enabled="false"
-            android:orientation="horizontal">
-
-            <RadioButton
-                android:id="@+id/radioToday"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="@string/radio_today"
-                android:textSize="18sp"
-                android:paddingEnd="16dp" />
-
-            <RadioButton
-                android:id="@+id/radioTomorrow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/radio_tomorrow"
-                android:textSize="18sp" />
-        </RadioGroup>
-
-        <View
-            android:id="@+id/dividerSleepActions"
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_below="@+id/radioGroupStartDay"
-            android:layout_marginTop="20dp"
-            android:background="?android:attr/listDivider" />
-
-        <TextView
-            android:id="@+id/sleepActionsText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@+id/dividerSleepActions"
-            android:layout_alignParentStart="true"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="8dp"
-            android:text="@string/sleep_actions"
-            android:textSize="18sp" />
-
-        <LinearLayout
-            android:id="@+id/layoutSleepActions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_below="@+id/sleepActionsText"
-            android:layout_alignParentStart="true"
-            android:orientation="vertical">
-
-            <Switch
-                android:id="@+id/switchAirplaneMode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:checked="true"
-                android:text="@string/action_enable_airplane_mode"
-                android:textSize="18sp" />
-
-            <Switch
-                android:id="@+id/switchDisableWifi"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:checked="true"
-                android:text="@string/action_disable_wifi"
-                android:textSize="18sp" />
-
-            <Switch
-                android:id="@+id/switchDisableBluetooth"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:checked="true"
-                android:text="@string/action_disable_bluetooth"
-                android:textSize="18sp" />
-
-            <Switch
-                android:id="@+id/switchForceDoze"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:checked="true"
-                android:text="@string/action_force_doze"
-                android:textSize="18sp" />
-
-            <Switch
-                android:id="@+id/switchDisableSensors"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp"
-                android:checked="true"
-                android:text="@string/action_disable_sensors"
-                android:textSize="18sp" />
-        </LinearLayout>
-
-    </RelativeLayout>
+    </LinearLayout>
 </ScrollView>

@@ -14,8 +14,8 @@
     <string name="btn_enable_sleep">Enable</string>
     <string name="btn_disable_sleep">Disable</string>
     <string name="toggle_app">Service status</string>
-    <string name="sleep_starts">Sleep mode starts at</string>
-    <string name="sleep_ends">Sleep mode ends at</string>
+    <string name="sleep_starts">Starts at</string>
+    <string name="sleep_ends">Ends at</string>
     <string name="monday">Monday</string>
     <string name="tuesday">Tuesday</string>
     <string name="wednesday">Wednesday</string>

@@ -193,28 +193,14 @@ public class MainActivity extends Activity {
         editEnableSleep.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                new TimePickerDialog(MainActivity.this, new TimePickerDialog.OnTimeSetListener() {
-                    @Override
-                    public void onTimeSet(TimePicker view, int hourOfDay, int minute) {
-                        editEnableSleep.setText(String.format(Locale.getDefault(), "%02d:%02d", hourOfDay, minute));
-                        saveClocks();
-                        rescheduleAlarmsIfEnabled(switchApp);
-                    }
-                }, 23, 0, true).show();
+                showTimePicker(editEnableSleep, 23, 0, switchApp);
             }
         });
 
         editDisableSleep.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                new TimePickerDialog(MainActivity.this, new TimePickerDialog.OnTimeSetListener() {
-                    @Override
-                    public void onTimeSet(TimePicker view, int hourOfDay, int minute) {
-                        editDisableSleep.setText(String.format(Locale.getDefault(), "%02d:%02d", hourOfDay, minute));
-                        saveClocks();
-                        rescheduleAlarmsIfEnabled(switchApp);
-                    }
-                }, 8, 0, true).show();
+                showTimePicker(editDisableSleep, 8, 0, switchApp);
             }
         });
 
@@ -228,6 +214,31 @@ public class MainActivity extends Activity {
         bindActionSwitch(settings, R.id.switchDisableBluetooth, Constants.PREF_DISABLE_BLUETOOTH);
         bindActionSwitch(settings, R.id.switchForceDoze, Constants.PREF_FORCE_DOZE);
         bindActionSwitch(settings, R.id.switchDisableSensors, Constants.PREF_DISABLE_SENSORS);
+    }
+
+    private void showTimePicker(final TextView targetView, int fallbackHour, int fallbackMin, final Switch switchApp) {
+        int hour = fallbackHour;
+        int minute = fallbackMin;
+        try {
+            String[] parts = targetView.getText().toString().split(":");
+            if (parts.length == 2) {
+                int parsedHour = Integer.parseInt(parts[0].trim());
+                int parsedMin = Integer.parseInt(parts[1].trim());
+                if (parsedHour >= 0 && parsedHour <= 23 && parsedMin >= 0 && parsedMin <= 59) {
+                    hour = parsedHour;
+                    minute = parsedMin;
+                }
+            }
+        } catch (NumberFormatException ignored) {}
+
+        new TimePickerDialog(MainActivity.this, new TimePickerDialog.OnTimeSetListener() {
+            @Override
+            public void onTimeSet(TimePicker view, int hourOfDay, int minuteOfDay) {
+                targetView.setText(String.format(Locale.getDefault(), "%02d:%02d", hourOfDay, minuteOfDay));
+                saveClocks();
+                rescheduleAlarmsIfEnabled(switchApp);
+            }
+        }, hour, minute, true).show();
     }
 
     private void bindActionSwitch(final SharedPreferences settings, int switchId, final String prefKey) {
@@ -283,6 +294,7 @@ public class MainActivity extends Activity {
 
         btnEnableSleep.setEnabled(!sleepActive);
         btnDisableSleep.setEnabled(sleepActive);
+        sleepStatusText.setActivated(sleepActive);
 
         if (!sleepActive) {
             sleepStatusText.setText(R.string.sleep_status_inactive);
