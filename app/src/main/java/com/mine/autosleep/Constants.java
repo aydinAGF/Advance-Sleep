@@ -56,6 +56,7 @@ public class Constants {
     static final String PREF_DELAY_TIMER = "delay_timer";
     static final String PREF_CANCEL_COUNTDOWN = "cancel_countdown";
     static final String ACTION_DELAY_SLEEP = "com.agf.advancesleep.action.DELAY_SLEEP";
+    static final String ACTION_CANCEL_COUNTDOWN = "com.agf.advancesleep.action.CANCEL_COUNTDOWN";
     static final int NOTIF_ID_COUNTDOWN = 2;
     static final String NOTIF_CHANNEL_ID_URGENT = "sleep_mode_urgent";
 }

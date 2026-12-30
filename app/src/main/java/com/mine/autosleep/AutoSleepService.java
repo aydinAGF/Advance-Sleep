@@ -24,6 +24,7 @@ public class AutoSleepService extends Service {
     private static final String TAG = "AutoSleepService";
     private static final long WAKE_LOCK_TIMEOUT_MS = 360_000L;
     private static final Object WAKE_LOCK_SYNC = new Object();
+    private static final Object COUNTDOWN_LOCK = new Object();
     private static PowerManager.WakeLock sWakeLock;
     private static int sPendingCount = 0;
 
@@ -185,21 +186,36 @@ public class AutoSleepService extends Service {
                 delayMins = Math.min(delayMins, 30);
 
                 // Reset the cancel flag
-                sp.edit().putBoolean(Constants.PREF_CANCEL_COUNTDOWN, false).apply();
-                boolean playedSound = false;
-
-                for (int i = countdownSecs; i > 0; i--) {
-                    // Check if user pressed "Delay"
-                    if (sp.getBoolean(Constants.PREF_CANCEL_COUNTDOWN, false)) {
-                        return; // Exit completely. The BroadcastReceiver already scheduled the next alarm.
-                    }
-                    
-                    showCountdownNotification(i, delayMins, isInCall, !playedSound);
-                    playedSound = true;
-                    
-                    try { Thread.sleep(1000); } catch (InterruptedException ignored) {}
+                synchronized (COUNTDOWN_LOCK) {
+                    sp.edit().putBoolean(Constants.PREF_CANCEL_COUNTDOWN, false).apply();
                 }
-                
+
+                if (countdownSecs > 0) {
+                    boolean playedSound = false;
+
+                    for (int i = countdownSecs; i > 0; i--) {
+                        if (!showCountdownNotification(sp, i, delayMins, isInCall, !playedSound)) {
+                            cancelCountdown(this, sp);
+                            return; // Exit completely. Countdown was delayed or cancelled.
+                        }
+                        playedSound = true;
+
+                        synchronized (COUNTDOWN_LOCK) {
+                            if (sp.getBoolean(Constants.PREF_CANCEL_COUNTDOWN, false)) {
+                                break;
+                            }
+                            try {
+                                COUNTDOWN_LOCK.wait(1000L);
+                            } catch (InterruptedException ignored) {}
+                        }
+                    }
+
+                    if (sp.getBoolean(Constants.PREF_CANCEL_COUNTDOWN, false)) {
+                        cancelCountdown(this, sp);
+                        return;
+                    }
+                }
+
                 // Countdown finished without interruption. Clear notification and proceed to sleep.
                 NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                 if (nm != null) nm.cancel(Constants.NOTIF_ID_COUNTDOWN);
@@ -213,16 +229,15 @@ public class AutoSleepService extends Service {
 
         } else if (id == Constants.ID_DISABLE) {
             SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
-            sp.edit().putBoolean(Constants.PREF_CANCEL_COUNTDOWN, true).apply();
+            cancelCountdown(this, sp);
 
             // Always exit sleep (restores radios/airplane/Doze)
             SleepController.exitSleep(this);
 
-            // Clear any sleep or countdown notifications
+            // Clear any sleep notification
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) {
                 nm.cancel(Constants.NOTIF_ID_SLEEP);
-                nm.cancel(Constants.NOTIF_ID_COUNTDOWN);
             }
 
             // Clear persisted exit epoch
@@ -278,7 +293,18 @@ public class AutoSleepService extends Service {
         }
     }
 
-    private void showCountdownNotification(int secondsLeft, int delayMins, boolean isInCall, boolean playSound) {
+    static void cancelCountdown(Context context, SharedPreferences sp) {
+        synchronized (COUNTDOWN_LOCK) {
+            sp.edit().putBoolean(Constants.PREF_CANCEL_COUNTDOWN, true).apply();
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.cancel(Constants.NOTIF_ID_COUNTDOWN);
+            }
+            COUNTDOWN_LOCK.notifyAll();
+        }
+    }
+
+    private boolean showCountdownNotification(SharedPreferences sp, int secondsLeft, int delayMins, boolean isInCall, boolean playSound) {
         createUrgentNotificationChannelIfNeeded();
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, Constants.NOTIF_CHANNEL_ID_URGENT)
@@ -302,13 +328,30 @@ public class AutoSleepService extends Service {
             b.addAction(0, "Delay (" + delayMins + "m)", delayPi);
         }
 
-        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm != null) nm.notify(Constants.NOTIF_ID_COUNTDOWN, b.build());
+        Intent cancelIntent = new Intent(this, AlarmBroadcastReceiver.class);
+        cancelIntent.setAction(Constants.ACTION_CANCEL_COUNTDOWN);
+        PendingIntent cancelPi = PendingIntent.getBroadcast(
+                this,
+                3,
+                cancelIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        b.addAction(0, getString(R.string.countdown_cancel), cancelPi);
+
+        Notification notification = b.build();
+        synchronized (COUNTDOWN_LOCK) {
+            if (sp.getBoolean(Constants.PREF_CANCEL_COUNTDOWN, false)) {
+                return false;
+            }
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(Constants.NOTIF_ID_COUNTDOWN, notification);
+        }
 
         // Handle Audio Routing for Active Calls
         if (playSound && isInCall) {
             playInEarSound();
         }
+        return true;
     }
 
     private void playInEarSound() {

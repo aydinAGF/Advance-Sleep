@@ -25,11 +25,25 @@ public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (intent == null) return;
 
-        // Catch the Delay action from the notification
-        if (Constants.ACTION_DELAY_SLEEP.equals(intent.getAction())) {
+        String action = intent.getAction();
+
+        // Catch the Cancel action from the countdown notification
+        if (Constants.ACTION_CANCEL_COUNTDOWN.equals(action)) {
             SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
-            // Flag to break the countdown loop in AutoSleepService
-            settings.edit().putBoolean(Constants.PREF_CANCEL_COUNTDOWN, true).apply();
+            AutoSleepService.cancelCountdown(context, settings);
+
+            if (settings.getBoolean(Constants.APP_IS_ENABLED, false)) {
+                if (scheduleNextCycle(context, System.currentTimeMillis() + 60_000L) == null) {
+                    cancelAlarms(context);
+                }
+            }
+            return;
+        }
+
+        // Catch the Delay action from the notification
+        if (Constants.ACTION_DELAY_SLEEP.equals(action)) {
+            SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+            AutoSleepService.cancelCountdown(context, settings);
 
             int delayMins = 0;
             try {
@@ -46,10 +60,6 @@ public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
 
                     scheduleExactAlarm(context, am, System.currentTimeMillis() + (delayMins * 60 * 1000L), piEnable);
                 }
-
-                // Dismiss the countdown notification
-                android.app.NotificationManager nm = (android.app.NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) nm.cancel(Constants.NOTIF_ID_COUNTDOWN);
             }
             return;
         }
@@ -69,6 +79,21 @@ public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
     }
 
     public String setAlarms(Context context) {
+        Calendar now = Calendar.getInstance();
+        Calendar calendarStart = scheduleNextCycle(context, now.getTimeInMillis());
+        if (calendarStart == null) {
+            return "No day was checked in Settings";
+        }
+
+        if (now.get(Calendar.YEAR) == calendarStart.get(Calendar.YEAR)
+                && now.get(Calendar.DAY_OF_YEAR) == calendarStart.get(Calendar.DAY_OF_YEAR)) {
+            return context.getString(R.string.toast_next_sleep_today) + " " + SDF_2.format(calendarStart.getTime());
+        } else {
+            return "Next sleep on " + SDF_1.format(calendarStart.getTime()) + " at " + SDF_2.format(calendarStart.getTime());
+        }
+    }
+
+    private Calendar scheduleNextCycle(Context context, long minStartMillis) {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         String enableAutoSleep = settings.getString(Constants.ENABLE_SLEEP_TIME, "23:00");
         String disableAutoSleep = settings.getString(Constants.DISABLE_SLEEP_TIME, "08:00");
@@ -76,7 +101,6 @@ public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
         String[] enable = enableAutoSleep.split(":");
         String[] disable = disableAutoSleep.split(":");
 
-        Calendar now = Calendar.getInstance();
         Calendar calendarStart = Calendar.getInstance();
         Calendar calendarEnd = Calendar.getInstance();
 
@@ -102,8 +126,8 @@ public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
         calendarEnd.set(Calendar.SECOND, 0);
         calendarEnd.set(Calendar.MILLISECOND, 0);
 
-        if (!findNextStartDay(context, now, calendarStart)) {
-            return "No day was checked in Settings";
+        if (!findNextStartDay(context, minStartMillis, calendarStart)) {
+            return null;
         }
 
         boolean endOnNextDay = settings.getBoolean(Constants.START_ON_NEXT_DAY, false);
@@ -136,20 +160,15 @@ public class AlarmBroadcastReceiver extends android.content.BroadcastReceiver {
         }
 
         setAlarmAfterReboot(context, true);
-
-        if (now.get(Calendar.DAY_OF_YEAR) == calendarStart.get(Calendar.DAY_OF_YEAR)) {
-            return context.getString(R.string.toast_next_sleep_today) + " " + SDF_2.format(calendarStart.getTime());
-        } else {
-            return "Next sleep on " + SDF_1.format(calendarStart.getTime()) + " at " + SDF_2.format(calendarStart.getTime());
-        }
+        return calendarStart;
     }
 
-    private boolean findNextStartDay(Context context, Calendar now, Calendar start) {
+    private boolean findNextStartDay(Context context, long minStartMillis, Calendar start) {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i <= 7; i++) {
             Calendar checkCycle = (Calendar) start.clone();
             checkCycle.add(Calendar.DATE, i);
-            if (i == 0 && now.after(start)) continue;
+            if (checkCycle.getTimeInMillis() <= minStartMillis) continue;
 
             int dayOfWeek = checkCycle.get(Calendar.DAY_OF_WEEK);
             if (settings.getBoolean("switch_" + dayOfWeek, true)) {
