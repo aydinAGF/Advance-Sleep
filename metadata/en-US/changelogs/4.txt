@@ -1,0 +1,3 @@
+- Added a Cancel action button to the countdown notification so an imminent scheduled Sleep Mode transition can be aborted directly.
+- Kept recurring schedules intact after cancelling a countdown, including single-day weekly schedules.
+- Fixed countdown loop synchronization and final-tick cancellation races.
