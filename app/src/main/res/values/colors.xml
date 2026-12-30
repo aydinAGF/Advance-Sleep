@@ -2,31 +2,32 @@
 <resources>
     <color name="ic_launcher_background">#311b92</color>
 
-    <!-- Deep night palette -->
-    <color name="colorPrimary">#141A26</color>
-    <color name="colorPrimaryDark">#0B0F17</color>
-    <color name="colorAccent">#8B7CF8</color>
+    <!-- Seafoam green night palette -->
+    <color name="colorPrimary">#111E1E</color>
+    <color name="colorPrimaryDark">#091112</color>
+    <color name="colorAccent">#4FD1B5</color>
 
-    <color name="bgWindow">#0D121B</color>
-    <color name="bgCard">#161D2B</color>
-    <color name="cardBorder">#253047</color>
-    <color name="bgTimeTile">#1C2538</color>
-    <color name="bgTimeTileDisabled">#121824</color>
-    <color name="dividerColor">#222C40</color>
+    <color name="bgWindow">#0B1314</color>
+    <color name="bgCard">#121E20</color>
+    <color name="cardBorder">#203437</color>
+    <color name="bgTimeTile">#17282B</color>
+    <color name="bgTimeTileDisabled">#0F1A1B</color>
+    <color name="dividerColor">#1D3033</color>
 
-    <color name="textPrimary">#F1F5F9</color>
-    <color name="textSecondary">#94A3B8</color>
-    <color name="textDisabled">#52607A</color>
+    <color name="textPrimary">#F0FDFA</color>
+    <color name="textSecondary">#8FB3AE</color>
+    <color name="textDisabled">#4D6B68</color>
 
-    <color name="statusInactiveBg">#1E2638</color>
-    <color name="statusActiveBg">#221E4A</color>
-    <color name="statusActiveText">#C4B5FD</color>
+    <color name="statusInactiveBg">#162527</color>
+    <color name="statusActiveBg">#133831</color>
+    <color name="statusActiveText">#99F6E4</color>
 
-    <color name="btnPrimaryBg">#6C5CE7</color>
-    <color name="btnSecondaryBorder">#394663</color>
-    <color name="btnDangerBg">#4B2230</color>
+    <color name="btnPrimaryBg">#4FD1B5</color>
+    <color name="btnPrimaryText">#07241E</color>
+    <color name="btnSecondaryBorder">#2D4A4E</color>
+    <color name="btnDangerBg">#48202A</color>
     <color name="btnDangerBorder">#994258</color>
     <color name="btnDangerText">#FECACA</color>
-    <color name="btnDisabledBg">#1A2130</color>
+    <color name="btnDisabledBg">#152325</color>
     <color name="rippleLight">#33FFFFFF</color>
 </resources>
